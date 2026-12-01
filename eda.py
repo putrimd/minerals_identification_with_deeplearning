@@ -89,28 +89,12 @@ def run():
 
     st.write('**View the Data**')
 
-    if st.button('Refresh data dari Drive'):
-        load_counts.clear()
-
-    try:
-        df_counts = load_counts()
-    except Exception as e:
-        st.error(f'Gagal membaca dataset dari Google Drive: {e}')
-        st.stop()
-
-    col1, col2 = st.columns([1, 2])
-
-    with col1:
-        st.dataframe(df_counts, use_container_width=True, hide_index=True)
-        st.metric('Total Image Files', int(df_counts['total_image_files'].sum()))
-
     with col2:
         fig, ax = plt.subplots(figsize=(10, 6))
         sns.barplot(data=df_counts, x='labels', y='total_image_files', ax=ax)
         ax.set_title('Total Minerals per Class')
         ax.set_xlabel('Label')
         ax.set_ylabel('Total image files')
-        plt.setp(ax.get_xticklabels(), rotation=45, ha='right')
         fig.tight_layout()
         st.pyplot(fig)
 
