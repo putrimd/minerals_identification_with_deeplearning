@@ -89,14 +89,13 @@ def run():
 
     st.write('**View the Data**')
 
-    with col2:
-        fig, ax = plt.subplots(figsize=(10, 6))
-        sns.barplot(data=df_counts, x='labels', y='total_image_files', ax=ax)
-        ax.set_title('Total Minerals per Class')
-        ax.set_xlabel('Label')
-        ax.set_ylabel('Total image files')
-        fig.tight_layout()
-        st.pyplot(fig)
+    fig, ax = plt.subplots(figsize=(10, 6))
+    sns.barplot(data=df_counts, x='labels', y='total_image_files', ax=ax)
+    ax.set_title('Total Minerals per Class')
+    ax.set_xlabel('Label')
+    ax.set_ylabel('Total image files')
+    fig.tight_layout()
+    st.pyplot(fig)
 
 
 if __name__ == '__main__':
