@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image
 
 # Google Drive model file ID
-FILE_ID = 'YOUR_GOOGLE_DRIVE_FILE_ID'
+FILE_ID = '10b43irCrNFDbcOBdv67HaNTWZqiaeSYT'
 
 # Model file path
 MODEL_PATH = Path(__file__).parent / 'best_minerals_model.keras'
