@@ -32,7 +32,7 @@ def run():
     st.markdown('Wei, Lou, et al. 2020. *Review of Mineral Recognition and Its Future*. Elsevier: Applied Geochemistry Vol.122.')
     st.markdown('-'*40)
 
-    with st.write('**View the Data**')
+    st.write('**View the Data**')
     fig=plt.figure(figsize=(16,8))
     image_extension = ('.jpg', '.jpeg', '.gif', '.png')
     counts ={}
