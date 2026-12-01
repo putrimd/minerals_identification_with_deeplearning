@@ -8,3 +8,4 @@ keras==3.13.2
 streamlit==1.50.0
 Pillow
 requests
+gdown
