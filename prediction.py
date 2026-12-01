@@ -13,13 +13,12 @@ FILE_ID = '10b43irCrNFDbcOBdv67HaNTWZqiaeSYT'
 # Model file path
 MODEL_PATH = Path(__file__).parent / 'best_minerals_model.keras'
 
-
 # Download model from Google Drive
+
 def download_model():
     if not MODEL_PATH.exists():
 
         url = 'https://drive.google.com/uc'
-
         session = requests.Session()
 
         response = session.get(
@@ -27,6 +26,10 @@ def download_model():
             params={'export': 'download', 'id': FILE_ID},
             stream=True
         )
+
+        print('Status Code:', response.status_code)
+        print('Content-Type:', response.headers.get('Content-Type'))
+        print('Response URL:', response.url)
 
         # Handle Google Drive download confirmation
         confirm_token = next(
@@ -36,6 +39,7 @@ def download_model():
         )
 
         if confirm_token:
+            response.close()
             response = session.get(
                 url,
                 params={
@@ -46,12 +50,22 @@ def download_model():
                 stream=True
             )
 
+            print('Confirmation Content-Type:',
+                  response.headers.get('Content-Type'))
+
         response.raise_for_status()
 
-        if 'text/html' in response.headers.get('Content-Type', ''):
+        content_type = response.headers.get('Content-Type', '')
+
+        if 'text/html' in content_type:
+            preview = response.raw.read(1000).decode(
+                'utf-8', errors='replace'
+            )
+            print('Response Preview:', preview)
+
             raise RuntimeError(
-                'Google Drive did not return the model file. '
-                'Check the sharing permission and file ID.'
+                'Google Drive returned HTML instead of the model file. '
+                'Check Streamlit Cloud logs.'
             )
 
         with open(MODEL_PATH, 'wb') as f:
@@ -59,7 +73,10 @@ def download_model():
                 if chunk:
                     f.write(chunk)
 
+        response.close()
+
     return str(MODEL_PATH)
+
 
 
 # Load model
@@ -81,28 +98,28 @@ st.info('This app is built with a machine learning model!')
 
 # function to predict
 
+
 def predict_images(files, model, class_names, preprocess_fn, top_k=3):
-  images=[]
-  image_arrays=[]
+    images = []
+    image_arrays = []
 
-  for file in files:
-    #load image
-    image_inf = Image.open(file).convert('RGB')
-    image_resize= image_inf.resize(IMG_SIZE)
+    for file in files:
+        # Load image
+        image_inf = Image.open(file).convert('RGB')
+        image_resize = image_inf.resize(IMG_SIZE)
 
-    x = np.array(image_resize)
+        x = np.array(image_resize)
 
-    images.append(image_inf)
-    image_arrays.append(x)
+        images.append(image_inf)
+        image_arrays.append(x)
 
-
-    #convert to array
+    # Convert to array
     x = np.array(image_arrays)
-    #preprocessing
+
+    # Preprocessing
     x = preprocess_fn(x)
 
-
-    # predict
+    # Predict
     y_pred_proba = model.predict(x)
 
     results = []
@@ -115,9 +132,10 @@ def predict_images(files, model, class_names, preprocess_fn, top_k=3):
             for j in top_idx
         ]
 
-    results.append((images[i], predictions))
+        results.append((images[i], predictions))
 
-  return results
+    return results
+
 
 def run():
     st.title('Minerals Identification')
@@ -146,7 +164,6 @@ def run():
                 model=best_model,
                 class_names=class_names,
                 preprocess_fn=tf.keras.applications.vgg16.preprocess_input,
-                img_size=IMG_SIZE,
                 top_k=3
             )
             st.subheader('Prediction Result')
