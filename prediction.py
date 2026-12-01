@@ -1,10 +1,11 @@
-import streamlit as st
-import pandas as pd
-import numpy as np
+import os
 import json
-import tensorflow as tf
-import requests
 from pathlib import Path
+
+import gdown
+import numpy as np
+import streamlit as st
+import tensorflow as tf
 from PIL import Image
 
 # Google Drive model file ID
@@ -13,70 +14,29 @@ FILE_ID = '10b43irCrNFDbcOBdv67HaNTWZqiaeSYT'
 # Model file path
 MODEL_PATH = Path(__file__).parent / 'best_minerals_model.keras'
 
-# Download model from Google Drive
+# Class names path (relatif terhadap file ini, bukan working directory)
+CLASS_NAMES_PATH = Path(__file__).parent / 'class_names.json'
 
+# Ukuran minimum file model yang valid (byte). Halaman HTML error Drive jauh lebih kecil.
+MIN_MODEL_SIZE = 1_000_000
+
+
+# Download model from Google Drive using gdown
 def download_model():
     if not MODEL_PATH.exists():
+        url = f'https://drive.google.com/uc?id={FILE_ID}'
+        gdown.download(url, str(MODEL_PATH), quiet=False)
 
-        url = 'https://drive.google.com/uc'
-        session = requests.Session()
-
-        response = session.get(
-            url,
-            params={'export': 'download', 'id': FILE_ID},
-            stream=True
+    # Validasi: pastikan file ada dan bukan halaman HTML
+    if not MODEL_PATH.exists() or MODEL_PATH.stat().st_size < MIN_MODEL_SIZE:
+        if MODEL_PATH.exists():
+            os.remove(MODEL_PATH)  # hapus file rusak agar dicoba ulang saat rerun
+        raise RuntimeError(
+            'Download model gagal. Pastikan file di Google Drive di-share '
+            'sebagai "Anyone with the link" (Viewer).'
         )
-
-        print('Status Code:', response.status_code)
-        print('Content-Type:', response.headers.get('Content-Type'))
-        print('Response URL:', response.url)
-
-        # Handle Google Drive download confirmation
-        confirm_token = next(
-            (value for key, value in response.cookies.items()
-             if key.startswith('download_warning')),
-            None
-        )
-
-        if confirm_token:
-            response.close()
-            response = session.get(
-                url,
-                params={
-                    'export': 'download',
-                    'id': FILE_ID,
-                    'confirm': confirm_token
-                },
-                stream=True
-            )
-
-            print('Confirmation Content-Type:',
-                  response.headers.get('Content-Type'))
-
-        response.raise_for_status()
-
-        content_type = response.headers.get('Content-Type', '')
-
-        if 'text/html' in content_type:
-            preview = response.raw.read(1000).decode(
-                'utf-8', errors='replace'
-            )
-            print('Response Preview:', preview)
-
-            raise RuntimeError(
-                'Google Drive returned HTML instead of the model file. '
-                'Check Streamlit Cloud logs.'
-            )
-
-        with open(MODEL_PATH, 'wb') as f:
-            for chunk in response.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
-
-        response.close()
 
     return str(MODEL_PATH)
-
 
 
 # Load model
@@ -89,16 +49,15 @@ def load_model():
 best_model = load_model()
 
 # Load class names
-with open('class_names.json') as f:
+with open(CLASS_NAMES_PATH) as f:
     class_names = json.load(f)
 
 IMG_SIZE = (224, 224)
 
 st.info('This app is built with a machine learning model!')
 
+
 # function to predict
-
-
 def predict_images(files, model, class_names, preprocess_fn, top_k=3):
     images = []
     image_arrays = []
@@ -169,18 +128,18 @@ def run():
             st.subheader('Prediction Result')
             for i, (image, predictions) in enumerate(results):
                 st.markdown(f'## Image {i+1}')
-                col1, col2 = st.columns([1,2])
+                col1, col2 = st.columns([1, 2])
 
                 with col1:
-                    st.image(image, use_column_width=True)
+                    st.image(image, use_container_width=True)
 
                 with col2:
-                    predicted_class, confidence=predictions[0]
+                    predicted_class, confidence = predictions[0]
                     st.success(f'Predicted mineral: {predicted_class}')
                     for mineral, score in predictions:
                         st.write(f'{mineral}: {score:.4f}')
                         st.progress(score)
 
-   
-if __name__=='__main__':
+
+if __name__ == '__main__':
     run()
