@@ -75,10 +75,6 @@ best_model = load_model()
 with open('class_names.json') as f:
     class_names = json.load(f)
 
-
-with open('class_names.json') as f:
-  class_names = json.load(f)
-
 IMG_SIZE = (224, 224)
 
 st.info('This app is built with a machine learning model!')
